@@ -21,6 +21,7 @@ const process: [string, string, string][] = [
 export function Home() {
   const [options, setOptions] = useState<Options | null>(null)
   const [health, setHealth] = useState<{ ready: boolean; count: number; message?: string }>({ ready: false, count: 0 })
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'initializing' | 'ready' | 'error'>('connecting')
   const [preferences, setPreferences] = useState<Preferences>(initial)
   const [result, setResult] = useState<RecommendationResponse | null>(null)
   const [busy, setBusy] = useState(false)
@@ -30,21 +31,39 @@ export function Home() {
     try {
       const state = await api.health()
       setHealth({ ready: state.status === 'ready', count: state.available_record_count, message: state.message })
-      if (state.status === 'ready') { setOptions(await api.options()); setError('') }
-      else if (state.status === 'error') setError(state.message || 'The dataset could not be initialized.')
-      else setError('')
-    } catch {
+      if (state.status === 'ready') {
+        setOptions(await api.options())
+        setError('')
+        setConnectionStatus('ready')
+      } else if (state.status === 'error') {
+        setConnectionStatus('error')
+        setError(state.message || 'The dataset could not be initialized. Check the Render service logs.')
+      } else {
+        setConnectionStatus('initializing')
+        setError('')
+      }
+      return state.status
+    } catch (err) {
       setHealth({ ready: false, count: 0 })
-      setError('We could not connect to the recommendation service. Start the FastAPI backend and try again.')
+      setConnectionStatus('error')
+      setError(err instanceof Error ? err.message : 'Could not connect to the recommendation service.')
+      return 'unreachable'
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
-  useEffect(() => {
-    if (health.ready) return
-    const timer = window.setInterval(() => { void load() }, 2500)
-    return () => window.clearInterval(timer)
-  }, [health.ready, load])
+  const connect = useCallback(async () => {
+    setConnectionStatus('connecting')
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 5_000))
+      const status = await load()
+      if (status === 'ready' || status === 'error') return
+      setConnectionStatus('connecting')
+    }
+    setConnectionStatus('error')
+    setError('The recommendation service is still initializing after 60 seconds. Check the Render service logs, then retry.')
+  }, [load])
+
+  useEffect(() => { void connect() }, [connect])
 
   const summary = useMemo(() => Object.entries(preferences).filter(([, value]) => value).map(([key, value]) => `${humanize(key)}: ${humanize(value)}`), [preferences])
   function update(field: Field, value: string) { setPreferences(current => ({ ...current, [field]: value })); setError('') }
@@ -59,12 +78,12 @@ export function Home() {
 
   return <div className="min-h-screen overflow-x-hidden bg-ivory text-ink">
     <Navbar /><main><Hero />
-      <PreferenceForm options={options} values={preferences} onChange={update} onSubmit={discover} onReset={reset} busy={busy} ready={health.ready} />
+      <PreferenceForm options={options} values={preferences} onChange={update} onSubmit={discover} onReset={reset} busy={busy} ready={health.ready} connectionStatus={connectionStatus} />
       {(busy || result || error) && <section id="results" aria-live="polite" className="scroll-mt-24 bg-ivory">
         <div className="mx-auto max-w-[1400px] px-5 py-16 md:px-10 md:py-24">
           <div className="mb-10 flex flex-col justify-between gap-5 border-b border-sand pb-7 sm:flex-row sm:items-end"><div><p className="mb-3 text-[10px] font-semibold tracking-[.2em] text-olive">A PERSONAL EDIT</p><h2 className="serif text-4xl tracking-[-.035em] md:text-5xl">Curated For You</h2>{summary.length > 0 && <p className="mt-4 max-w-3xl text-xs leading-6 text-stone-500">{summary.join(' · ')}</p>}</div>{result && <p className="text-xs text-stone-500">{result.count} {result.count === 1 ? 'outfit' : 'outfits'} from {health.count.toLocaleString()} training records</p>}</div>
           {busy && <><p className="mb-6 text-xs text-stone-500">Comparing your profile with the training collection…</p><LoadingSkeleton /></>}
-          {!busy && error && <div role="alert" className="flex flex-col items-start gap-4 border border-[#dac9bc] bg-white p-6 sm:flex-row sm:items-center"><AlertCircle size={18} className="shrink-0 text-[#9a6047]" /><div className="flex-1"><h3 className="serif text-xl">We couldn’t complete your edit</h3><p className="mt-2 text-xs leading-5 text-stone-600">{error}</p></div><button onClick={() => health.ready ? discover() : load()} className="focus-ring inline-flex items-center gap-2 rounded-full border border-sand px-5 py-3 text-xs transition hover:border-olive hover:text-olive">Try again <RotateCcw size={13} /></button></div>}
+          {!busy && error && <div role="alert" className="flex flex-col items-start gap-4 border border-[#dac9bc] bg-white p-6 sm:flex-row sm:items-center"><AlertCircle size={18} className="shrink-0 text-[#9a6047]" /><div className="flex-1"><h3 className="serif text-xl">We couldn’t complete your edit</h3><p className="mt-2 text-xs leading-5 text-stone-600">{error}</p></div><button onClick={() => health.ready ? discover() : void connect()} className="focus-ring inline-flex items-center gap-2 rounded-full border border-sand px-5 py-3 text-xs transition hover:border-olive hover:text-olive">Try again <RotateCcw size={13} /></button></div>}
           {!busy && result && result.count === 0 && <div className="border border-sand bg-white px-6 py-12 text-center"><h3 className="serif text-2xl">No unique looks found</h3><p className="mt-2 text-xs text-stone-500">Try another combination of preferences to explore the collection.</p></div>}
           {!busy && result && result.count > 0 && <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">{result.recommendations.map((outfit, index) => <OutfitCard key={outfit.outfit_id} outfit={outfit} featured={index === 0} />)}</div>}
         </div>

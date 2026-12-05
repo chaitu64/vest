@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "https://vest-sooty-two.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
     image_cache_dir: Path = Path(__file__).resolve().parents[2] / "data" / "image-cache"
     exclusions_file: Path = Path(__file__).resolve().parents[1] / "data" / "excluded_images.txt"
 
@@ -11,7 +11,9 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        required_origins = ("https://vest-sooty-two.vercel.app", "http://localhost:5173", "http://127.0.0.1:5173")
+        configured_origins = (origin.strip() for origin in self.cors_origins.split(",") if origin.strip())
+        return list(dict.fromkeys((*required_origins, *configured_origins)))
 
 
 settings = Settings()

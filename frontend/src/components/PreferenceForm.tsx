@@ -27,12 +27,12 @@ function FieldSelect({ field, label, help, values, value, onChange }: { field: F
   </div>
 }
 
-export function PreferenceForm({ options, values, onChange, onSubmit, onReset, busy, ready }: { options: Options | null; values: Preferences; onChange: (field: Field, value: string) => void; onSubmit: () => void; onReset: () => void; busy: boolean; ready: boolean }) {
+export function PreferenceForm({ options, values, onChange, onSubmit, onReset, busy, ready, connectionStatus }: { options: Options | null; values: Preferences; onChange: (field: Field, value: string) => void; onSubmit: () => void; onReset: () => void; busy: boolean; ready: boolean; connectionStatus: 'connecting' | 'initializing' | 'ready' | 'error' }) {
   const complete = Object.values(values).every(Boolean)
   return <section id="discover" className="scroll-mt-24 border-b border-sand bg-[#fbfaf7]">
     <div className="mx-auto max-w-[1160px] px-5 py-20 md:px-10 md:py-24">
       <div className="mb-12 max-w-[580px]"><p className="mb-4 text-[10px] font-semibold tracking-[.2em] text-olive">A LITTLE ABOUT YOU</p><h2 className="serif text-4xl tracking-[-.035em] md:text-[48px]">Tell Us About Your Style</h2><p className="mt-4 text-[14px] leading-6 text-stone-600">Your details help us find the closest profiles in our collection and surface outfits worth exploring.</p></div>
-      {!options ? <div role="status" className="rounded-sm border border-sand bg-white p-5 text-sm text-stone-600">{ready ? 'Loading dataset options…' : 'Connecting to the recommendation engine…'}</div> : <>
+      {!options ? <div role="status" className="rounded-sm border border-sand bg-white p-5 text-sm text-stone-600">{connectionStatus === 'connecting' ? 'Connecting to the recommendation engine…' : connectionStatus === 'initializing' ? 'The service is awake and loading the fashion dataset and recommendation model…' : 'The recommendation service needs attention. Retry after checking the service status.'}</div> : <>
         <div className="space-y-10">{groups.map(group => <div key={group.title} className="grid gap-6 border-t border-sand pt-6 md:grid-cols-[.75fr_1.25fr] md:gap-12">
           <div><h3 className="serif text-[22px]">{group.title}</h3><p className="mt-2 max-w-[280px] text-xs leading-5 text-stone-500">{group.note}</p></div>
           <div className={`grid gap-x-5 gap-y-5 ${group.fields.length > 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2'}`}>

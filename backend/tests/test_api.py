@@ -48,6 +48,18 @@ class ApiTests(unittest.TestCase):
         missing.pop("eye_color")
         self.assertEqual(self.client.post("/api/recommend", json=missing).status_code, 422)
 
+    def test_cors_preflight_for_production_and_local_origins(self):
+        for origin in ("https://vest-sooty-two.vercel.app", "http://localhost:5173", "http://127.0.0.1:5173"):
+            for method in ("GET", "POST"):
+                response = self.client.options("/api/recommend", headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": method,
+                    "Access-Control-Request-Headers": "content-type",
+                })
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers["access-control-allow-origin"], origin)
+                self.assertIn(method, response.headers["access-control-allow-methods"])
+
     def test_outfit_and_corresponding_image(self):
         detail = self.client.get("/api/outfits/0")
         self.assertEqual(detail.status_code, 200)
