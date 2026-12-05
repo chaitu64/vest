@@ -1,0 +1,12 @@
+node_modules/
+frontend/dist/
+frontend/.env
+backend/.env
+backend/__pycache__/
+backend/.pytest_cache/
+backend/.venv/
+backend/data/image-cache/
+data/image-cache/
+backend/data/excluded_images.txt
+__pycache__/
+*.py[cod]
