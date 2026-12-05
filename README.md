@@ -1,4 +1,4 @@
-# Atelier — Fashion Recommendations
+# Vest — Fashion Recommendations
 
 A full stack, local recommendation website backed by the **training split** of [`lihicarmeli/fashion-stylist-multimodal-v2`](https://huggingface.co/datasets/lihicarmeli/fashion-stylist-multimodal-v2). The backend fits a scikit-learn one-hot encoder and cosine KNN once at startup; the React client requests supported dropdown values and outfit records from that backend.
 

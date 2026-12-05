@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Atelier — Fashion Recommendations", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Vest — Fashion Recommendations", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 app.include_router(recommendations.router)
 app.include_router(options.router)
